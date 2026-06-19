@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ITMEANS - Advanced Lua Obfuscation</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a28;
+      --neon-blue: #00c6ff;
+      --neon-purple: #a855f7;
+      --neon-cyan: #22d3ee;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --border: rgba(255,255,255,0.06);
+      --glow-blue: rgba(0,198,255,0.3);
+      --glow-purple: rgba(168,85,247,0.3);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Consolas', 'Courier New', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Background effects */
+    #particleCanvas {
+      position: fixed; top:0; left:0; width:100%; height:100%;
+      pointer-events: none; z-index: 0;
+    }
+    .mouse-glow {
+      position: fixed; pointer-events: none; z-index: 0;
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle,
+        rgba(0,180,255,0.06) 0%,
+        rgba(120,60,255,0.04) 35%,
+        transparent 70%);
+      transform: translate(-50%, -50%);
+      transition: left 0.15s ease-out, top 0.15s ease-out;
+    }
+    .cyber-grid {
+      position: fixed; top:0; left:0; width:100%; height:100%;
+      pointer-events: none; z-index: 0; opacity: 0.04;
+      background-image:
+        linear-gradient(rgba(0,198,255,0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,198,255,0.3) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridMove 20s linear infinite;
+    }
+    @keyframes gridMove {
+      0% { transform: translate(0,0); }
+      100% { transform: translate(60px,60px); }
+    }
+    .aurora {
+      position: fixed; pointer-events: none; z-index: 0;
+      border-radius: 50%; filter: blur(120px); opacity: 0.25;
+      animation: auroraFloat 8s ease-in-out infinite alternate;
+    }
+    .aurora-1 {
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(0,180,255,0.5) 0%, transparent 70%);
+      top: -200px; left: -150px;
+    }
+    .aurora-2 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(140,60,255,0.5) 0%, transparent 70%);
+      top: 40%; right: -200px;
+      animation-delay: -3s;
+    }
+    .aurora-3 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,210,255,0.4) 0%, transparent 70%);
+      bottom: -150px; left: 30%;
+      animation-delay: -5s;
+    }
+    @keyframes auroraFloat {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(40px,-30px) scale(1.15); }
+      100% { transform: translate(-20px,20px) scale(0.95); }
+    }
+
+    /* Wrapper */
+    .wrapper { position: relative; z-index: 1; }
+
+    /* Navbar */
+    .navbar {
+      position: fixed; top:0; left:0; right:0; z-index: 100;
+      padding: 1rem 2rem;
+      background: rgba(10,10,15,0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      transition: padding 0.3s ease, background 0.3s ease;
+    }
+    .navbar.scrolled { padding: 0.6rem 2rem; background: rgba(10,10,15,0.9); box-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+    .nav-logo {
+      font-size: 1.6rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      cursor: pointer; letter-spacing: -0.5px;
+    }
+    .nav-right-container {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .nav-links { display: flex; gap: 1.5rem; align-items: center; list-style: none; }
+    .nav-links a, .nav-links button {
+      color: var(--text-dim); text-decoration: none; font-weight: 500;
+      background: none; border: none; cursor: pointer; font-size: 0.9rem; transition: color 0.3s;
+    }
+    .nav-links a:hover, .nav-links button:hover { color: white; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+      border: none; color: white; padding: 0.5rem 1.5rem; border-radius: 50px;
+      font-weight: 600; cursor: pointer; transition: box-shadow 0.3s, transform 0.2s;
+      box-shadow: 0 0 20px var(--glow-blue);
+    }
+    .btn-primary:hover { box-shadow: 0 0 35px var(--glow-purple); transform: translateY(-2px); }
+    
+    .secret-btn {
+      font-size: 1.4rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .secret-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 6rem 2rem 4rem; position: relative;
+    }
+    .hero-badge {
+      display: inline-block; padding: 0.4rem 1.2rem;
+      background: rgba(0,198,255,0.1); border: 1px solid rgba(0,198,255,0.3);
+      border-radius: 50px; font-size: 0.85rem; color: var(--neon-blue);
+      margin-bottom: 2rem; animation: fadeInUp 0.8s ease forwards;
+    }
+    .hero-logo {
+      font-size: clamp(3.5rem, 8vw, 7rem); font-weight: 900; letter-spacing: -2px;
+      margin-bottom: 1.5rem; animation: fadeInUp 0.8s 0.1s ease forwards; opacity: 0;
+      background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-blue) 40%, var(--neon-purple) 70%, var(--neon-cyan) 100%);
+      background-size: 200% 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: logoShine 4s ease infinite, fadeInUp 0.8s 0.1s ease forwards;
+    }
+    @keyframes logoShine {
+      0%,100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .hero h1 {
+      font-size: clamp(1.5rem, 3.5vw, 2.6rem); font-weight: 700;
+      margin-bottom: 1rem; animation: fadeInUp 0.8s 0.2s ease forwards; opacity: 0;
+    }
+    .hero p {
+      font-size: 1.15rem; color: var(--text-dim); max-width: 600px;
+      margin: 0 auto 2.5rem; animation: fadeInUp 0.8s 0.3s ease forwards; opacity: 0;
+    }
+    .hero-buttons {
+      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+      animation: fadeInUp 0.8s 0.4s ease forwards; opacity: 0;
+    }
+    .btn-secondary {
+      background: transparent; border: 1.5px solid rgba(255,255,255,0.2);
+      color: white; padding: 0.9rem 2.2rem; border-radius: 50px;
+      font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.3s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-secondary:hover { border-color: var(--neon-blue); box-shadow: 0 0 20px rgba(0,198,255,0.2); background: rgba(0,198,255,0.05); }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating code snippets */
+    .code-snippet {
+      position: absolute; font-family: var(--font-mono); font-size: 0.75rem;
+      color: rgba(0,200,255,0.3); pointer-events: none; z-index: 0;
+      animation: floatCode 6s ease-in-out infinite; white-space: nowrap;
+    }
+    .code-snippet:nth-child(1) { top:15%; left:5%; animation-delay:0s; }
+    .code-snippet:nth-child(2) { top:25%; right:5%; animation-delay:-2s; }
+    .code-snippet:nth-child(3) { bottom:20%; left:8%; animation-delay:-4s; }
+    .code-snippet:nth-child(4) { bottom:30%; right:10%; animation-delay:-1s; }
+    @keyframes floatCode {
+      0%,100% { transform: translateY(0) rotate(0deg); opacity:0.3; }
+      33% { transform: translateY(-25px) rotate(1deg); opacity:0.5; }
+      66% { transform: translateY(10px) rotate(-1deg); opacity:0.2; }
+    }
+
+    /* Sections */
+    section { padding: 6rem 2rem; position: relative; z-index: 1; }
+    .section-title { text-align: center; margin-bottom: 4rem; }
+    .section-title h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; margin-bottom: 1rem; }
+    .section-title p { color: var(--text-dim); max-width: 500px; margin: 0 auto; font-size: 1.05rem; }
+    .gradient-text { background: linear-gradient(135deg, var(--neon-blue), var(--neon-cyan)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+    /* Feature cards */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem; max-width: 1200px; margin: 0 auto;
+    }
+    .feature-card {
+      background: rgba(20,20,35,0.6); backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem; transition: all 0.3s ease;
+      position: relative; overflow: hidden; cursor: default;
+      transform-style: preserve-3d; perspective: 1000px;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; inset: 0; border-radius: var(--radius);
+      padding: 1.5px;
+      background: linear-gradient(135deg, transparent 40%, rgba(0,198,255,0.5) 50%, rgba(168,85,247,0.5) 60%, transparent 70%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      opacity: 0; transition: opacity 0.5s ease;
+    }
+    .feature-card:hover::before { opacity: 1; animation: borderRotate 3s linear infinite; }
+    @keyframes borderRotate {
+      0% { background-position: 0% 0%; }
+      100% { background-position: 300% 0%; }
+    }
+    .feature-card:hover { transform: translateY(-8px); box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 30px rgba(0,180,255,0.15); border-color: rgba(0,198,255,0.3); }
+    .feature-icon { font-size: 2rem; margin-bottom: 1.2rem; }
+    .feature-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .feature-card p { color: var(--text-dim); font-size: 0.9rem; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem; max-width: 1000px; margin: 0 auto;
+    }
+    .stat-card {
+      text-align: center; padding: 2rem;
+      background: rgba(20,20,35,0.4); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px); border: 1px solid var(--border);
+      border-radius: var(--radius); transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .stat-card:hover { border-color: rgba(0,198,255,0.3); box-shadow: 0 0 30px rgba(0,180,255,0.1); }
+    .stat-number { font-size: 3rem; font-weight: 900; background: linear-gradient(135deg, var(--neon-blue), var(--neon-cyan)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .stat-label { color: var(--text-dim); font-size: 0.95rem; margin-top: 0.3rem; }
+
+    /* Footer */
+    footer {
+      text-align: center; padding: 3rem 2rem;
+      border-top: 1px solid var(--border); position: relative; z-index: 1;
+    }
+    .footer-links { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; list-style: none; }
+    .footer-links a { color: var(--text-dim); text-decoration: none; font-size: 0.9rem; transition: color 0.3s; }
+    .footer-links a:hover { color: var(--neon-blue); }
+    footer p { color: var(--text-dim); font-size: 0.8rem; }
+
+    /* Obfuscator & History pages */
+    .page { display: none; }
+    .page.active { display: block; }
+    .obfuscator-box, .history-box {
+      max-width: 900px; margin: 2rem auto; background: var(--surface);
+      border-radius: var(--radius); padding: 2rem;
+      backdrop-filter: blur(10px); border: 1px solid var(--border);
+    }
+    
+    /* 🛠️ FIXED OUT-OF-BOX OUTPUT SCROLLING HERE */
+    textarea, pre {
+      width: 100%; background: #0d0d12; border: 1px solid #2a2a3a;
+      border-radius: var(--radius-sm); color: #ccc; padding: 1rem;
+      font-family: var(--font-mono); min-height: 250px; max-height: 400px; 
+      overflow: auto; resize: vertical; white-space: pre-wrap; word-break: break-all;
+    }
+    .controls { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+    select, button { padding: 0.6rem 1.2rem; border-radius: 8px; background: #1e1e2a; border: 1px solid #333; color: white; cursor: pointer; }
+    button.primary { background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple)); border: none; }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .navbar { padding: 0.8rem 1rem; }
+      .nav-links { display: none; } /* Hide only default links on mobile */
+      .hero { padding: 5rem 1rem 3rem; min-height: auto; }
+      .hero-logo { font-size: 3rem; }
+      .features-grid { grid-template-columns: 1fr; }
+      .code-snippet { display: none; }
+      section { padding: 3rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div class="mouse-glow" id="mouseGlow"></div>
+  <div class="cyber-grid"></div>
+  <div class="aurora aurora-1"></div>
+  <div class="aurora aurora-2"></div>
+  <div class="aurora aurora-3"></div>
+
+  <div id="intro" style="position:fixed; top:0; left:0; width:100%; height:100%; background:black; z-index:9999; display:flex; align-items:center; justify-content:center; transition: opacity 0.8s ease;">
+    <div style="font-size:clamp(3rem,10vw,6rem); font-weight:900; background:linear-gradient(135deg, var(--neon-blue), var(--neon-purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:glow 1.5s infinite alternate;">
+      ITMEANS
+    </div>
+  </div>
+
+  <div id="page-landing" class="page active">
+    <nav class="navbar" id="navbar">
+      <div class="nav-logo" onclick="showPage('landing')">ITMEANS</div>
+      
+      <div class="nav-right-container">
+        <div class="nav-links">
+          <a href="#features" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Features</a>
+          <a href="#stats" onclick="document.getElementById('stats').scrollIntoView({behavior:'smooth'})">Stats</a>
+          <button class="btn-primary" onclick="showPage('obfuscator')">Get Started</button>
+        </div>
+        
+        <button class="secret-btn" onclick="checkPassword()" title="Secret History">🥀</button>
+      </div>
+    </nav>
+
+    <div class="hero">
+      <div class="code-snippet">local function obfuscate(src) return encrypt(src) end</div>
+      <div class="code-snippet">-- Protected by ITMEANS v5.1</div>
+      <div class="code-snippet">loadstring(decrypt(encoded))()</div>
+      <div class="code-snippet">local _K = 0x7F; local _D = {...}</div>
+
+      <div class="hero-content" style="position:relative; z-index:2;">
+        <div class="hero-badge">🔒 AI-Powered Lua Protection</div>
+        <div class="hero-logo">ITMEANS</div>
+        <h1>Advanced Lua Protection<br>For The Next Generation</h1>
+        <p>Intelligent obfuscation, advanced code protection, and modern security tools designed for developers.</p>
+        <div class="hero-buttons">
+          <button class="btn-primary" onclick="showPage('obfuscator')">Start Protecting</button>
+          <button class="btn-secondary" onclick="alert('Join our Discord!')">Join Discord</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="section-title reveal">
+        <h2>Why <span class="gradient-text">ITMEANS</span>?</h2>
+        <p>Industry-leading protection for your Lua scripts with cutting-edge technology.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon">🛡️</div>
+          <h3>Advanced Obfuscation</h3>
+          <p>Multi-layer encryption with XOR, byte shifting, custom encoding tables, and string reversal for maximum protection.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🧠</div>
+          <h3>Intelligent Protection</h3>
+          <p>AI-powered analysis ensures your code remains functional while being completely unreadable to reverse engineers.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">⚡</div>
+          <h3>Fast Processing</h3>
+          <p>Optimized engine processes thousands of lines in milliseconds. No waiting, just instant protection.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🔌</div>
+          <h3>API Integration</h3>
+          <p>RESTful API for seamless integration into your workflow. Automate obfuscation in your CI/CD pipeline.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🔐</div>
+          <h3>Secure Delivery</h3>
+          <p>End-to-end encrypted processing. Your source code never leaves our secure environment unprotected.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">💻</div>
+          <h3>Developer Friendly</h3>
+          <p>Clean UI, detailed documentation, and examples make integration effortless for developers of all levels.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stats">
+      <div class="section-title reveal">
+        <h2>Trusted by <span class="gradient-text">Developers</span> Worldwide</h2>
+        <p>Numbers that speak for themselves.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card reveal">
+          <div class="stat-number" data-target="50000">0</div>
+          <div class="stat-label">Protected Scripts</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-number" data-target="12000">0</div>
+          <div class="stat-label">Active Users</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-number" data-target="2500000">0</div>
+          <div class="stat-label">API Requests</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-number" data-target="99.9">0</div>
+          <div class="stat-label">% Uptime</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <ul class="footer-links">
+        <li><a href="#">Documentation</a></li>
+        <li><a href="#">API Reference</a></li>
+        <li><a href="#">Discord</a></li>
+        <li><a href="#">GitHub</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Service</a></li>
+      </ul>
+      <p>&copy; 2026 ITMEANS. All rights reserved. Made with ❤️ by XxalxX [ALX]</p>
+    </footer>
+  </div>
+
+  <div id="page-obfuscator" class="page">
+    <nav class="navbar">
+      <div class="nav-logo" onclick="showPage('landing')">ITMEANS</div>
+      <button onclick="showPage('landing')" style="color:white; background:none; border:none; cursor:pointer; font-size:1rem;">← Back</button>
+    </nav>
+    <div class="obfuscator-box">
+      <h2 style="margin-bottom:1rem;">Obfuscator</h2>
+      <textarea id="codeInput" placeholder="Paste your Lua code..."></textarea>
+      <div class="controls">
+        <select id="level">
+          <option value="simple">Simple</option>
+          <option value="medium">Medium</option>
+          <option value="extreme">Extreme</option>
+          <option value="ultimate">Ultimate (VM)</option>
+        </select>
+        <button class="primary" onclick="runObfuscation()">⚙️ Obfuscate</button>
+        <button onclick="copyOutput()">📋 Copy</button>
+        <button onclick="downloadOutput()">💾 Download</button>
+      </div>
+      <pre id="codeOutput"></pre>
+    </div>
+  </div>
+
+  <div id="page-history" class="page">
+    <nav class="navbar">
+      <div class="nav-logo" onclick="showPage('landing')">ITMEANS</div>
+      <button onclick="showPage('landing')" style="color:white; background:none; border:none; cursor:pointer; font-size:1rem;">← Back</button>
+    </nav>
+    <div class="history-box">
+      <h2 style="margin-bottom:1rem;">Secret History</h2>
+      <div id="historyContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Page Router ----
+    const pages = {
+      landing: document.getElementById('page-landing'),
+      obfuscator: document.getElementById('page-obfuscator'),
+      history: document.getElementById('page-history')
+    };
+    function showPage(name) {
+      for (let key in pages) pages[key].classList.remove('active');
+      if (pages[name]) pages[name].classList.add('active');
+    }
+
+    // ---- Intro ----
+    setTimeout(() => {
+      const intro = document.getElementById('intro');
+      intro.style.opacity = '0';
+      setTimeout(() => { intro.style.display = 'none'; showPage('landing'); }, 800);
+    }, 3000);
+
+    // ---- Password check ----
+    function checkPassword() {
+      const pw = prompt('Enter secret password:');
+      if (pw === 'ITMEANSONTOP11220022') { showPage('history'); renderHistory(); }
+      else if (pw !== null) alert('Wrong password!');
+    }
+
+    // ---- Obfuscation engine ----
+    const RESERVED = new Set([
+      'and','break','do','else','elseif','end','false','for','function','goto','if',
+      'in','local','nil','not','or','repeat','return','then','true','until','while'
+    ]);
+    const LUA_BUILTINS = new Set([
+      'assert','error','ipairs','pairs','next','pcall','select','tonumber','tostring',
+      'type','unpack','xpcall','require','load','loadstring','string','math','table',
+      'os','io','coroutine','debug','bit32','bit','utf8','rawequal','rawget','rawlen',
+      'rawset','setmetatable','getmetatable'
+    ]);
+    const ROBLOX_GLOBALS = new Set([
+      'game','workspace','script','owner','plugin','shared','print','warn','delay',
+      'spawn','tick','time','elapsedTime','Instance','Vector2','Vector3','CFrame',
+      'UDim2','UDim','Color3','BrickColor','TweenInfo','Enum','Random'
+    ]);
+    const SERVICE_NAMES = new Set([
+      'Players','Workspace','Lighting','ReplicatedStorage','ServerStorage',
+      'ServerScriptService','StarterPack','StarterGui','StarterPlayer',
+      'SoundService','Chat','UserInputService','RunService','TweenService'
+    ]);
+
+    function randomStr(len) {
+      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      return Array(len).fill().map(() => chars[Math.floor(Math.random()*chars.length)]).join('');
+    }
+
+    function tokenize(code) {
+      const tokens = []; let i = 0;
+      while (i < code.length) {
+        if (/\s/.test(code[i])) { i++; continue; }
+        if (code[i] === '-' && code[i+1] === '-') {
+          let s = i;
+          if (code[i+2] === '[' && code[i+3] === '[') {
+            i += 4; while (i < code.length && !(code[i]===']' && code[i+1]===']')) i++; i += 2;
+            tokens.push({type:'comment',value:code.substring(s,i),position:s,end:i});
+          } else {
+            while (i < code.length && code[i] !== '\n') i++;
+            tokens.push({type:'comment',value:code.substring(s,i),position:s,end:i});
+          }
+          continue;
+        }
+        if (code[i] === '"' || code[i] === "'") {
+          const q = code[i]; let s = i; i++;
+          while (i < code.length && code[i] !== q) { if (code[i] === '\\') i++; i++; }
+          if (code[i] === q) i++;
+          tokens.push({type:'string',value:code.substring(s,i),position:s,end:i});
+          continue;
+        }
+        if (/[0-9]/.test(code[i]) || (code[i]==='.' && /[0-9]/.test(code[i+1]))) {
+          let s = i; while (i < code.length && /[0-9.xa-fA-F]/.test(code[i])) i++;
+          tokens.push({type:'number',value:code.substring(s,i),position:s,end:i});
+          continue;
+        }
+        if (/[a-zA-Z_]/.test(code[i])) {
+          let s = i; while (i < code.length && /[a-zA-Z0-9_]/.test(code[i])) i++;
+          tokens.push({type:'identifier',value:code.substring(s,i),position:s,end:i});
+          continue;
+        }
+        const multi = ['>=','<=','==','~=','..','...','::','//'];
+        let found = false;
+        for (const op of multi) {
+          if (code.substring(i,i+op.length) === op) {
+            tokens.push({type:'operator',value:op,position:i,end:i+op.length});
+            i += op.length; found = true; break;
+          }
+        }
+        if (found) continue;
+        tokens.push({type:'operator',value:code[i],position:i,end:i+1}); i++;
+      }
+      return tokens;
+    }
+
+    function applyReplacements(code, tokens, replacements) {
+      const sorted = tokens.filter(t => replacements.has(t.position)).sort((a,b) => b.position - a.position);
+      for (const t of sorted) {
+        code = code.substring(0, t.position) + replacements.get(t.position) + code.substring(t.end);
+      }
+      return code;
+    }
+
+    function renameVariables(code) {
+      const usedNames = new Set([...RESERVED, ...LUA_BUILTINS, ...ROBLOX_GLOBALS]);
+      const tokens = tokenize(code);
+      const idMap = new Map();
+      tokens.forEach(t => {
+        if (t.type !== 'identifier') return;
+        const name = t.value;
+        if (!RESERVED.has(name) && !LUA_BUILTINS.has(name) && !ROBLOX_GLOBALS.has(name)) {
+          if (!idMap.has(t.position)) {
+            let newName;
+            do { newName = randomStr(12); } while (usedNames.has(newName));
+            usedNames.add(newName);
+            idMap.set(t.position, newName);
+          }
+        }
+      });
+      return applyReplacements(code, tokens, idMap);
+    }
+
+    function encryptStrings(code) {
+      const tokens = tokenize(code);
+      const stringMap = new Map();
+      const bank = [];
+      tokens.forEach(t => {
+        if (t.type !== 'string') return;
+        const content = t.value.substring(1, t.value.length-1);
+        if (content.length > 2 && !SERVICE_NAMES.has(content)) {
+          stringMap.set(t.position, `_S[${bank.length}]`);
+          bank.push(content);
+        }
+      });
+      if (bank.length === 0) return code;
+      const key = Math.floor(Math.random()*200)+30;
+      const encrypted = bank.map(s => s.split('').map(c => c.charCodeAt(0) ^ key).join(','));
+      const loader = `
+--[[ ITMEANS protected ]]--
+local _K=${key}; local _E={${encrypted.map(e=>'{'+e+'}').join(',')}}; local _S={};
+for i=1,#_E do local t={}; for j=1,#_E[i] do t[j]=string.char(bit32.bxor(_E[i][j],_K)) end; _S[i]=table.concat(t) end;
+`;
+      return loader + applyReplacements(code, tokens, stringMap);
+    }
+
+    function hideConstants(code) {
+      const tokens = tokenize(code);
+      const numMap = new Map();
+      tokens.forEach(t => {
+        if (t.type === 'number' && !t.value.includes('x') && !t.value.includes('.')) {
+          const n = parseInt(t.value);
+          if (!isNaN(n) && n !== 0) {
+            const a = Math.floor(Math.random()*50)+1;
+            numMap.set(t.position, `(${a}+${n-a})`);
+          }
+        }
+      });
+      return applyReplacements(code, tokens, numMap);
+    }
+
+    function injectJunk(code) {
+      let junk = '';
+      for (let i=0; i<30; i++) {
+        const v1 = randomStr(10);
+        const v2 = randomStr(10);
+        junk += `local ${v1}=${Math.floor(Math.random()*500)}; local ${v2}="${randomStr(5)}"; if ${v1}>${Math.floor(Math.random()*200)} then end;\n`;
+      }
+      return junk + code;
+    }
+
+    function flattenControl(code) {
+      const lines = code.split('\n').filter(l => l.trim() !== '');
+      if (lines.length < 4) return code;
+      const sv = randomStr(6);
+      const ft = randomStr(6);
+      /* 🛠️ FIXED SYNTAX ERROR HERE (Removed " Tint") */
+      let flat = `local ${sv}=0; local ${ft}={};\n`;
+      lines.forEach((line, idx) => {
+        if (line.match(/^\s*(local\s+)?function\s+/)) { flat += line + '\n'; return; }
+        flat += `${ft}[${idx}]=function() ${line} end;\n`;
+      });
+      flat += `while ${sv}<${lines.length} do ${ft}[${sv}](); ${sv}=${sv}+1 end\n`;
+      return flat;
+    }
+
+    function ultimateEncrypt(code) {
+      const key = Math.floor(Math.random()*200)+30;
+      const bytes = [];
+      for (let i=0; i<code.length; i++) bytes.push(code.charCodeAt(i) ^ key);
+      const byteStr = bytes.join(',');
+      const loader = `
+--[[ ITMEANS Ultimate Protection ]]--
+local _B={${byteStr}}; local _K=${key};
+local _R={}; for i=1,#_B do _R[i]=string.char(bit32.bxor(_B[i],_K)) end;
+local _F, _E = loadstring(table.concat(_R));
+if _F then _F() else error("Decryption failed") end;
+`;
+      return loader;
+    }
+
+    function obfuscate(code, level) {
+      try {
+        if (level === 'simple') {
+          return encryptStrings(renameVariables(hideConstants(code)));
+        } else if (level === 'medium') {
+          return encryptStrings(injectJunk(renameVariables(hideConstants(code))));
+        } else if (level === 'extreme') {
+          let c = encryptStrings(renameVariables(hideConstants(code)));
+          c = injectJunk(c);
+          c = flattenControl(c);
+          return c;
+        } else if (level === 'ultimate') {
+          let c = encryptStrings(renameVariables(hideConstants(code)));
+          c = injectJunk(c);
+          c = flattenControl(c);
+          return ultimateEncrypt(c);
+        }
+      } catch (e) {
+        return '-- Error during obfuscation: ' + e.message;
+      }
+      return code;
+    }
+
+    function runObfuscation() {
+      const input = document.getElementById('codeInput').value;
+      const level = document.getElementById('level').value;
+      if (!input.trim()) return alert('Paste Lua code first');
+      const result = obfuscate(input, level);
+      document.getElementById('codeOutput').textContent = result;
+      const history = JSON.parse(localStorage.getItem('itmeans_history') || '[]');
+      history.push({ id: Date.now(), code: result, timestamp: new Date().toLocaleString() });
+      localStorage.setItem('itmeans_history', JSON.stringify(history.slice(-20)));
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('codeOutput').textContent;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => alert('Copied!'));
+    }
+
+    function downloadOutput() {
+      const text = document.getElementById('codeOutput').textContent;
+      if (!text) return;
+      const name = prompt('Save as:', 'protected.lua');
+      if (!name) return;
+      const blob = new Blob([text], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      const history = JSON.parse(localStorage.getItem('itmeans_history') || '[]');
+      if (history.length === 0) {
+        container.innerHTML = '<p>No history yet.</p>';
+        return;
+      }
+      container.innerHTML = history.map(item => `
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1rem; margin-bottom:1rem;">
+          <small>${item.timestamp}</small>
+          <pre style="max-height:150px; overflow:auto;">${item.code.replace(/</g,'&lt;')}</pre>
+        </div>
+      `).join('');
+    }
+
+    // ---- Visual effects ----
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+        this.opacity = Math.random() * 0.5 + 0.1;
+        this.color = Math.random() > 0.5 ?
+          `rgba(0,198,255,${this.opacity})` :
+          `rgba(168,85,247,${this.opacity})`;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0) this.x = canvas.width;
+        if (this.x > canvas.width) this.x = 0;
+        if (this.y < 0) this.y = canvas.height;
+        if (this.y > canvas.height) this.y = 0;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    for (let i=0; i<100; i++) particles.push(new Particle());
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      for (let i=0; i<particles.length; i++) {
+        for (let j=i+1; j<particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx*dx+dy*dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(0,180,255,${0.06 * (1 - dist/120)})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    const mouseGlow = document.getElementById('mouseGlow');
+    document.addEventListener('mousemove', (e) => {
+      mouseGlow.style.left = e.clientX + 'px';
+      mouseGlow.style.top = e.clientY + 'px';
+    });
+
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) navbar.classList.add('scrolled');
+      else navbar.classList.remove('scrolled');
+    });
+
+    const reveals = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+    }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+    reveals.forEach(el => revealObserver.observe(el));
+
+    const statNumbers = document.querySelectorAll('.stat-number[data-target]');
+    const counterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const target = parseFloat(el.getAttribute('data-target'));
+          const isDecimal = target % 1 !== 0;
+          const duration = 2000;
+          const start = performance.now();
+          function updateCounter(now) {
+            const elapsed = now - start;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+            el.textContent = isDecimal ? current.toFixed(1) : Math.floor(current).toLocaleString();
+            if (progress < 1) requestAnimationFrame(updateCounter);
+            else el.textContent = isDecimal ? target.toFixed(1) : target.toLocaleString();
+          }
+          requestAnimationFrame(updateCounter);
+          counterObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.5 });
+    statNumbers.forEach(el => counterObserver.observe(el));
+
+    document.querySelectorAll('.feature-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = (y - centerY) / centerY * -8;
+        const rotateY = (x - centerX) / centerX * 8;
+        card.style.transform = `translateY(-8px) perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0) perspective(1000px) rotateX(0) rotateY(0)';
+      });
+    });
+
+    showPage('landing');
+  </script>
+</body>
+</html>
